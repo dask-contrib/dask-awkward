@@ -44,6 +44,7 @@ from dask.threaded import get as threaded_get
 from dask.utils import IndexCallable, funcname, is_arraylike, key_split
 from dask.utils import OperatorMethodMixin as DaskOperatorMethodMixin
 
+import dask_awkward._connect.hist
 from dask_awkward.layers import (
     AwkwardBlockwiseLayer,
     AwkwardMaterializedLayer,
@@ -928,6 +929,8 @@ class Array(DaskMethodsMixin, NDArrayOperatorsMixin):
     used for creating new instances.
 
     """
+
+    _histogram_module_ = dask_awkward._connect.hist
 
     def __init__(
         self,
