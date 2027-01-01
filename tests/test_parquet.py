@@ -11,6 +11,7 @@ pytest.importorskip("aiohttp")
 import awkward as ak
 import dask
 import fsspec
+import numpy as np
 import pyarrow as pa
 import pyarrow.dataset as pad
 
@@ -214,3 +215,21 @@ def test_from_parquet_with_report(
     c_ds, c_report = dask.compute(dak.max(ds.points.x, axis=1), report)
     assert len(c_ds)
     assert c_report.columns.tolist()[0] == ["points.list.item.x"]
+
+
+def test_split_before_selecting_bitmasked_parquet_field(tmp_path):
+    mask = ak.index.IndexU8(np.array([0b11110000, 0b10101000], dtype=np.uint8))
+    values = ak.contents.NumpyArray(np.arange(13, dtype=np.float64))
+    masked = ak.contents.BitMaskedArray(
+        mask, values, valid_when=True, length=13, lsb_order=False
+    )
+    records = ak.zip(
+        {"a": masked, "b": masked, "unused": np.arange(13)},
+        depth_limit=1,
+    )
+    path = tmp_path / "records.parquet"
+    ak.to_parquet(records, path)
+    result = dak.from_parquet(path).repartition(one_to_n=5).a
+    assert result.compute(scheduler="synchronous").to_list() == records.a.to_list()
+    (columns,) = dak.report_necessary_columns(result).values()
+    assert columns == {"a", "b"}

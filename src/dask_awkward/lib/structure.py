@@ -1420,6 +1420,13 @@ def _subpart(data: ak.Array, parts: int, part: int) -> ak.Array:
     from dask_awkward.lib.core import is_typetracer
 
     if is_typetracer(data):
+
+        def touch_bitmask(layout, **kwargs):
+            if isinstance(layout, ak.contents.BitMaskedArray):
+                # A range slice reads the bitmask to convert it to a byte mask.
+                layout.to_ByteMaskedArray()
+
+        ak.transform(touch_bitmask, data, return_value="none")
         return data
     rows_per = len(data) // parts
     return data[
