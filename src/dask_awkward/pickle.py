@@ -8,6 +8,7 @@ __all__ = ("plugin",)
 from pickle import PickleBuffer
 
 import awkward as ak
+import numpy as np
 from awkward._nplikes.dispatch import nplike_of_obj
 from awkward._nplikes.placeholder import PlaceholderArray
 
@@ -19,7 +20,8 @@ def _maybe_make_pickle_buffer(buffer: Any) -> PlaceholderArray | PickleBuffer:
         nplike = nplike_of_obj(buffer)
         if hasattr(buffer, "materialize") and callable(buffer.materialize):
             buffer = buffer.materialize()
-        return PickleBuffer(nplike.ascontiguousarray(buffer))
+        # as bytes, because the buffer protocol does not support date-times
+        return PickleBuffer(nplike.ascontiguousarray(buffer).view(np.uint8))
 
 
 def _without_transient_attrs(attrs: Mapping[str, Any]) -> Mapping[str, Any]:

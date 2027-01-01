@@ -4,6 +4,7 @@ import pickle
 
 import awkward as ak
 import numpy as np
+import pytest
 
 
 def test_pickle_ak_array():
@@ -97,3 +98,13 @@ def test_pickle_ak_record():
         array.layout.content("x").stops.data,
         next_array.layout.content("x").stops.data,
     )
+
+
+@pytest.mark.parametrize("dtype", ["datetime64[s]", "timedelta64[D]"])
+@pytest.mark.parametrize("protocol", [2, 5])
+def test_pickle_datetimes(dtype, protocol):
+    array = ak.Array({"x": np.arange(6).astype(dtype), "y": np.arange(6)})
+    for obj in (array, array[::2], array[3]):
+        next_obj = pickle.loads(pickle.dumps(obj, protocol=protocol))
+        assert next_obj.type == obj.type
+        assert next_obj.tolist() == obj.tolist()
